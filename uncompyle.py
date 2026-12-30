@@ -41,13 +41,21 @@ def main():
             continue
 
         # Remove ORIGINAL suffix from bytecode if exist, then uncompile
-        if pyc_path_splitext[0].endswith(PYC_ORIG_SUFFIX):
+        pyc_is_orig = pyc_path_splitext[0].endswith(PYC_ORIG_SUFFIX)
+        if pyc_is_orig:
             py_path = pyc_path_splitext[0][:-len(PYC_ORIG_SUFFIX)] + ".py"
         else:
             py_path = pyc_path_splitext[0] + ".py"
         print("Python path: {}".format(py_path))
         with open(py_path, "w", encoding="utf-8") as out_file:
             uncompyle6.decompile_file(pyc_path, out_file)
+
+        # Remove new Python file also prefixed with
+        if pyc_is_orig:
+            stray_py_path = pyc_path_splitext[0] + ".py"
+            if os.path.exists(stray_py_path) and os.path.getsize(stray_py_path) == 0:
+                print("Removing: {}".format(stray_py_path))
+                os.remove(stray_py_path)
 
         result = subprocess.run(
             ["2to3", "-w", "-n", py_path],
@@ -70,7 +78,7 @@ def main():
             continue
 
         # Rename bytecode file with ORIGINAL suffix
-        if not pyc_path_splitext[0].endswith(PYC_ORIG_SUFFIX):
+        if not pyc_is_orig:
             pyc_ren = pyc_path_splitext[0] + PYC_ORIG_SUFFIX + ".pyc"
             os.rename(pyc_path, pyc_ren)
 
